@@ -1,0 +1,487 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DARC · Defect-Adaptive Reanchoring for Video World Models</title>
+  <meta name="description" content="DARC is a training-free controller that lets video world models predict instead of recompute, and decides when to call the model again by measuring how wrong its last prediction was.">
+  <meta property="og:title" content="DARC · Defect-Adaptive Reanchoring for Video World Models">
+  <meta property="og:description" content="Training-free acceleration of video world models. Every fresh model call is used twice, as an anchor and as feedback.">
+  <link rel="canonical" href="https://umair1221.github.io/DARC-page/">
+  <meta property="og:url" content="https://umair1221.github.io/DARC-page/">
+  <meta property="og:image" content="https://umair1221.github.io/DARC-page/assets/img/share.jpg">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="color-scheme" content="light">
+  <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/ibm-plex-sans-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/ibm-plex-sans-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/fonts.css">
+  <link rel="stylesheet" href="css/style.css">
+  <script>
+    /* light by default, dark only when the visitor chose it; storage may be unavailable */
+    (function () { try { var t = localStorage.getItem("darc-theme-v2"); if (t) document.documentElement.setAttribute("data-theme", t); } catch (e) {} })();
+  </script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <div class="nav__inner">
+    <a class="nav__brand" href="#top" aria-label="DARC, back to top">
+      <svg class="nav__mark" viewBox="0 0 32 32" aria-hidden="true"><rect x="1" y="1" width="30" height="30" rx="8" class="mark-bg"/><circle cx="9" cy="16" r="3.2" class="mark-fill"/><circle cx="16" cy="16" r="2.6" class="mark-hollow"/><circle cx="23" cy="16" r="3.2" class="mark-fill"/></svg>
+      <span>DARC</span>
+    </a>
+    <nav class="nav__links" aria-label="Sections">
+      <a href="#overview">Overview</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#videos">Videos</a>
+      <a href="#bibtex">BibTeX</a>
+    </nav>
+    <button class="theme-toggle" id="themeToggle" type="button" aria-label="Switch colour theme">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path class="sun" d="M12 4V2m0 20v-2m8-8h2M2 12h2m13.66-5.66 1.41-1.41M4.93 19.07l1.41-1.41m0-11.32L4.93 4.93m14.14 14.14-1.41-1.41M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z"/><path class="moon" d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- ===================================================== HERO -->
+  <section class="hero">
+    <div class="wrap hero__text">
+      <h1 class="hero__title"><span class="hero__acronym">DARC</span>
+        <span class="hero__full">Accelerating Video World Models at the Edge via <span class="nw"><span class="ini">D</span>efect-<span class="ini">A</span>daptive <span class="ini">R</span>eanchoring</span></span></h1>
+
+      <!-- ============== AUTHORS / AFFILIATIONS / LINKS: edit this block only ============== -->
+      <div class="authors" id="authors">
+        <p class="authors__names"><span class="author">Umair Nawaz<sup>1</sup></span><span class="author">Ufaq Khan<sup>1</sup></span><span class="author">Abdelrahman M Shaker<sup>1</sup></span><span class="author">Muhammad Haris Khan<sup>1</sup></span><span class="author">Salman Khan<sup>1</sup></span><span class="author">Fahad Shahbaz Khan<sup>1,2</sup></span></p>
+        <p class="authors__aff"><span><sup>1</sup>Mohamed bin Zayed University of Artificial Intelligence</span> <span><sup>2</sup>Linköping University</span></p>
+      </div>
+      <div class="links">
+        <a class="btn btn--primary" href="https://openreview.net/pdf?id=7lPelnWkM5" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v14H6z M14 2v6h6"/></svg>Paper</a>
+        <a class="btn" href="#" data-todo="arxiv"><!-- TODO: arXiv link -->
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg>arXiv</a>
+        <a class="btn" href="https://github.com/umair1221/DARC" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>Code</a>
+        <a class="btn" href="#bibtex">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10M7 12h10M7 17h6"/></svg>BibTeX</a>
+      </div>
+      <!-- ================================================================================ -->
+    </div>
+
+    <div class="wrap wrap--wide">
+      <figure class="hero__media">
+        <div class="frame frame--hero">
+          <video id="heroVideo" class="hero__video" muted loop playsinline autoplay preload="auto" poster="assets/posters/teaser.webp" aria-label="One-minute teaser video of DARC">
+            <source src="assets/videos/teaser.mp4" type="video/mp4">
+          </video>
+          <button class="play-toggle" type="button" data-target="heroVideo" aria-label="Pause video"><span></span></button>
+        </div>
+        <figcaption class="hero__caption">
+          <span>DARC in one minute. Why video world models are slow, how DARC decides when to call the network, the quality it keeps, and its speed-ups on four world models, on an H200 and on a Jetson AGX Thor.</span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===================================================== TL;DR -->
+  <section class="wrap tldr" id="overview">
+    <p class="eyebrow">In one sentence</p>
+    <p class="tldr__lead">DARC lets a video world model <em>predict</em> its own output instead of recomputing it, and decides when to stop predicting by measuring how wrong its last prediction turned out to be.</p>
+    <div class="stats" id="stats">
+      <div class="stat"><div class="stat__num"><span class="nw">2.26-3.35×</span></div><div class="stat__label">speed-up on an H200 across seven benchmarks, with near-reference quality</div></div>
+      <div class="stat"><div class="stat__num"><span class="nw">32-65%</span></div><div class="stat__label">less GPU energy per video on the same H200</div></div>
+      <div class="stat"><div class="stat__num"><span class="nw">2.4-3.0×</span></div><div class="stat__label">faster on the edge-class Jetson AGX Thor, with <span class="nw">59-70%</span> less energy</div></div>
+      <div class="stat"><div class="stat__num">ρ = 0.95</div><div class="stat__label">rank correlation between DARC's routing signal and its own reuse error. Prior caches reach at most 0.50.</div></div>
+    </div>
+  </section>
+
+  <!-- ===================================================== SLIDER -->
+  <section class="wrap wrap--wide section" aria-labelledby="slider-h">
+    <div class="section__head">
+      <p class="eyebrow">See for yourself</p>
+      <h2 id="slider-h" class="h2">Drag across the frame to compare</h2>
+      <p class="section__sub">SANA-WM generates a 60-second rainy street from a single image and a camera path. On the left is the full model, which calls its network at all 60 denoising steps. On the right is DARC, which calls it at 18 of them. Same input, same seed.</p>
+    </div>
+    <div class="slider" id="slider" data-clip="slider_sana_street">
+      <div class="frame frame--slider">
+        <canvas class="slider__canvas" width="960" height="528" aria-hidden="true"></canvas>
+        <video class="slider__video" muted loop playsinline preload="none" data-src="assets/videos/slider_sana_street.mp4" poster="assets/posters/slider_sana_street.webp"></video>
+        <div class="slider__tag slider__tag--left">Full model</div>
+        <div class="slider__tag slider__tag--right">DARC</div>
+        <div class="slider__handle" aria-hidden="true"><span></span></div>
+        <input class="slider__range" type="range" min="0" max="100" value="50" step="0.1" aria-label="Divider position between the full model and DARC">
+        <button class="play-toggle" type="button" data-target="slider" aria-label="Pause video"><span></span></button>
+      </div>
+      <p class="figure-note" id="sliderNote"></p>
+    </div>
+  </section>
+
+  <!-- ===================================================== PROBLEM -->
+  <section class="wrap section" aria-labelledby="why-h">
+    <div class="section__head">
+      <p class="eyebrow">Why this is hard</p>
+      <h2 id="why-h" class="h2">Skipping a call is easy. Knowing when it is safe is not.</h2>
+      <p class="section__sub">A diffusion or flow world model refines a noisy latent over many steps, and each step calls the network once. Caching replaces some calls with a cheap estimate while the solver keeps running every update. Three facts make this delicate for world models.</p>
+    </div>
+    <div class="cards3">
+      <article class="card">
+        <svg class="card__icon" viewBox="0 0 64 40" aria-hidden="true"><path class="ic-ref" d="M4 30 C20 28 32 18 60 8"/><path class="ic-dev" d="M4 30 C20 28 30 22 60 22"/><circle class="ic-dot" cx="22" cy="27" r="3"/></svg>
+        <h3 class="h3">Every skip moves the trajectory</h3>
+        <p>A reused output changes the next latent state, so every later call sees a slightly different input. A fresh call later on cannot bring back the trajectory the full model would have followed.</p>
+      </article>
+      <article class="card">
+        <svg class="card__icon" viewBox="0 0 64 40" aria-hidden="true"><rect class="ic-box" x="6" y="8" width="22" height="24" rx="5"/><path class="ic-ref" d="M34 20h24"/><text x="17" y="25" class="ic-q">?</text></svg>
+        <h3 class="h3">The error hides when it happens</h3>
+        <p>To know how far an estimate is from the true output, you would need the very network call you just skipped. Any controller has to decide from indirect evidence.</p>
+      </article>
+      <article class="card">
+        <svg class="card__icon" viewBox="0 0 64 40" aria-hidden="true"><g class="ic-steps"><rect x="4" y="16" width="3" height="8"/><rect x="10" y="16" width="3" height="8"/><rect x="16" y="15" width="4" height="10"/><rect x="24" y="14" width="5" height="12"/><rect x="33" y="12" width="7" height="16"/><rect x="44" y="9" width="12" height="22"/></g></svg>
+        <h3 class="h3">When you skip matters</h3>
+        <p>Early steps move the latent very little but leave almost no signal in it, so an error there is large relative to what is known. Late steps are large. Two schedules with the same number of calls can end far apart.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ===================================================== METHOD -->
+  <section class="section section--tint" id="method" aria-labelledby="method-h">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Method</p>
+        <h2 id="method-h" class="h2">Predict, measure, reanchor</h2>
+        <p class="section__sub">DARC sits between the world model and its solver. At every step it either calls the network or predicts the network's complete output, and the solver update runs unchanged either way. The trick is that a fresh call is never used only once.</p>
+      </div>
+
+      <figure class="loop" id="loop" aria-labelledby="loopTitle" aria-describedby="loopCaption">
+        <div class="loop__bar">
+          <div class="loop__title">
+            <span class="loop__tag">Worked example</span>
+            <h3 class="loop__h" id="loopTitle">One sampling run, step by step</h3>
+          </div>
+          <div class="loop__ctrl" role="group" aria-label="Playback">
+            <button type="button" class="icon-btn" id="loopRestart" aria-label="Restart from the first step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4.5h4.5"/></svg></button>
+            <button type="button" class="icon-btn" id="loopPrev" aria-label="Previous step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+            <button type="button" class="icon-btn icon-btn--main" id="loopPlay" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="i-pause" d="M9 6v12M15 6v12"/><path class="i-play" d="M8 5.5v13l11-6.5z"/></svg></button>
+            <button type="button" class="icon-btn" id="loopNext" aria-label="Next step"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <p class="loop__status" id="loopStatus"></p>
+        <div class="loop__top">
+          <div class="loop__state">
+            <div class="loop__canvas"><canvas id="loopCanvas" width="320" height="176" aria-hidden="true"></canvas><span class="loop__sigma" id="loopSigma"></span></div>
+            <p class="loop__cap">State x<sub>k</sub>, noise level σ</p>
+          </div>
+          <div class="loop__timeline" id="loopTimeline">
+            <div class="loop__legend"><span><i class="lg lg--call"></i>network call</span><span><i class="lg lg--pred"></i>prediction</span><span><i class="lg lg--line"></i>exposure</span><span><i class="lg lg--budget"></i>budget ε</span><span><i class="lg lg--spike"></i>would pass ε</span></div>
+          </div>
+        </div>
+        <div class="loop__panels">
+          <section class="lp" id="lpPredict" aria-labelledby="lpPredictH">
+            <header class="lp__head"><span class="lp__n">1</span><h4 class="lp__h" id="lpPredictH">Predict</h4><span class="lp__now">now</span></header>
+            <div class="lp__fig" id="lpPredictFig"></div>
+            <p class="lp__formula">Ŷ<sub>k</sub> = Y<sub>1</sub> + β α<sub>k</sub> (Y<sub>1</sub> - Y<sub>0</sub>)</p>
+            <p class="lp__text">Between calls DARC forecasts the network's full output from its last two fresh outputs, Y<sub>0</sub> and Y<sub>1</sub>. It finds where the current state sits along the line through the two anchor states (α) and moves from holding Y<sub>1</sub> toward extending the change, as far as the learned weight β allows.</p>
+          </section>
+          <section class="lp" id="lpMeasure" aria-labelledby="lpMeasureH">
+            <header class="lp__head"><span class="lp__n">2</span><h4 class="lp__h" id="lpMeasureH">Measure</h4><span class="lp__now">now</span></header>
+            <div class="lp__fig" id="lpMeasureFig"></div>
+            <p class="lp__formula">d = ‖Y<sub>k</sub> - Ŷ<sub>k</sub>‖ / ‖Y<sub>k</sub>‖</p>
+            <p class="lp__text">Every fresh call is first checked against the forecast DARC saved for that step. The relative error d prices the next run of predictions, and β is refit to where the true output fell between holding and extending.</p>
+          </section>
+          <section class="lp" id="lpReanchor" aria-labelledby="lpReanchorH">
+            <header class="lp__head"><span class="lp__n">3</span><h4 class="lp__h" id="lpReanchorH">Reanchor</h4><span class="lp__now">now</span></header>
+            <div class="lp__fig" id="lpReanchorFig"></div>
+            <p class="lp__formula">Σ d · Δσ<sub>k</sub> · I<sub>k</sub> / (1 - σ<sub>k</sub>) ≥ ε</p>
+            <p class="lp__text">Each prediction adds d · Δσ · I / (1 - σ) to an exposure score. I grows when the state drifts off the anchor line, and 1 - σ is the signal left in the state. DARC calls the model again when the next prediction would pass ε, or once ten steps have passed since the last call.</p>
+          </section>
+        </div>
+        <figcaption class="loop__caption" id="loopCaption">A worked example on a 24-step sampler. The network output is a toy curve and the state moves on a toy path, but every decision follows DARC's rules exactly, with ε = 0.11 and m = 10. The real 60-step schedule that DARC logged on a SANA-WM video follows below.</figcaption>
+      </figure>
+
+      <p class="note">The checkpoint, conditioning, timestep grid and solver stay exactly as they are. DARC never runs the network on a predicted step, and the span cap m = 10 and all weights are the same for every model. Only ε changes, and it is set by the speed you want.</p>
+    </div>
+  </section>
+
+  <!-- ===================================================== SCHEDULE -->
+  <section class="wrap section" aria-labelledby="sched-h">
+    <div class="section__head">
+      <p class="eyebrow">A real schedule</p>
+      <h2 id="sched-h" class="h2">Where DARC spends its calls</h2>
+      <p class="section__sub">This is the schedule DARC logged while generating the street scene above. Filled cells are network calls, open cells are predictions. The exposure score climbs over predicted steps and resets at each call. At the start almost no signal is left in the state, so even small steps are expensive and DARC calls the model often. In the middle it lets predictions run for up to seven steps, and near the end, where steps grow large, it calls more often again.</p>
+    </div>
+    <figure class="schedule" id="schedule">
+      <div class="schedule__legend">
+        <span><i class="lg lg--call"></i>network call</span>
+        <span><i class="lg lg--pred"></i>prediction</span>
+        <span><i class="lg lg--line"></i>exposure</span>
+        <span><i class="lg lg--budget"></i>budget ε</span>
+        <span class="schedule__summary" id="schedSummary"></span>
+      </div>
+      <div class="schedule__plot" id="schedPlot"></div>
+      <div class="tooltip" id="schedTip" role="status" aria-live="polite"></div>
+    </figure>
+  </section>
+
+  <!-- ===================================================== WHY IT WORKS (paper Fig. 5, Table 14, Table 4) -->
+  <section class="wrap section" aria-labelledby="works-h">
+    <div class="section__head">
+      <p class="eyebrow">Why it works</p>
+      <h2 id="works-h" class="h2">A routing signal that knows when it is wrong</h2>
+      <p class="section__sub">A cache can only skip the right calls if its decision signal moves with the error it is about to make. We checked this directly, and then took DARC apart to see which pieces carry the gain.</p>
+    </div>
+    <div class="works">
+      <figure class="panel" id="routing">
+        <h3 class="h3">Signal against true error</h3>
+        <p class="panel__sub">Spearman ρ between each method's routing signal and the error of the reuse it actually makes, measured against a fresh output at the same state. Higher means the signal ranks risky steps correctly.</p>
+        <div id="routingPlot"></div>
+        <figcaption class="panel__note">Own error, Cosmos-Predict2.5 with 10 prompts. Common target, SANA-WM observer with 6 videos and 282 steps, where NaviCache was not scored.</figcaption>
+      </figure>
+      <figure class="panel" id="ablation">
+        <h3 class="h3">Adding the parts one at a time</h3>
+        <p class="panel__sub">SANA-WM with about 21.5 of 60 calls in every row, so each gain comes from using the same calls better. From a periodic hold to full DARC, PSNR rises by 3.7 dB and LPIPS falls by 36%, and no metric gets worse along the way.</p>
+        <div class="table-scroll table-scroll--flat"><table class="tbl tbl--abl" id="ablTable"></table></div>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ===================================================== RESULTS (paper Table 1, data: data.js paper.table1_full) -->
+  <section class="section section--tint" id="results" aria-labelledby="eff-h">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Results</p>
+        <h2 id="eff-h" class="h2">Faster and leaner on every world model</h2>
+        <p class="section__sub">Every method runs at its released settings on an H200, and we measure end-to-end time and GPU energy per video. DARC is the fastest and the most energy-efficient method on all seven benchmarks, <span class="nw">2.26-3.35×</span> faster than the full model with <span class="nw">32-65%</span> less energy, while the fastest prior cache reaches only about <span class="nw">1.6-2.2×</span>. Its VBench and PAI-Bench-G scores stay within 0.7% of the full model, and its FVD rises by at most 1.1% on DROID and RealEstate10K.</p>
+      </div>
+    </div>
+    <div class="wrap wrap--wide">
+      <div class="tpanel reveal" id="t1">
+        <div class="tpanel__head">
+          <div class="tpanel__intro">
+            <h3 class="tpanel__title">Quality and efficiency on an H200</h3>
+            <p class="tpanel__note">Four world models and seven benchmarks. Each method is compared only with the full model on the same benchmark.</p>
+          </div>
+          <div class="seg seg--panel" role="tablist" aria-label="World model" id="t1Tabs"></div>
+        </div>
+        <div class="tpanel__scroll" tabindex="0" role="region" aria-label="Quality and efficiency table, scrolls sideways on small screens"><table class="ptbl" id="t1Table"></table></div>
+        <div class="tpanel__foot">
+          <p class="tpanel__key"><span class="k-best">Bold</span> best and <span class="k-second">underlined</span> second best among the accelerated methods, as marked in the paper. Small grey values give the change against the full model, its time per video, or its change in energy.</p>
+          <p class="tpanel__key">Speed-up is the full model's end-to-end time per video divided by the method's. CamMC, SSIM and LPIPS are ×100. CamMC measures how far the video's camera strays from the requested path, and the Revisit scores compare the frames generated when the camera returns to an earlier pose.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== HARDWARE (paper Table 3, data: data.js paper.table3 + table3_marks) -->
+  <section class="section" aria-labelledby="hw-h">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Across hardware</p>
+        <h2 id="hw-h" class="h2">From the data center to the edge</h2>
+        <p class="section__sub">A training-free accelerator is only useful if its savings survive the move to the hardware that world models are deployed on. On four more GPUs, from the Jetson AGX Thor to an A100, DARC is the most energy-efficient method in all 16 model and device settings and the fastest in 15. It runs <span class="nw">2.4-3.8×</span> faster with <span class="nw">59-74%</span> less energy. Prior caches do not transfer as reliably, and two of them run out of memory on SANA-WM.</p>
+      </div>
+    </div>
+    <div class="wrap wrap--wide">
+      <div class="tpanel reveal" id="t3">
+        <div class="tpanel__head">
+          <div class="tpanel__intro">
+            <h3 class="tpanel__title">Efficiency across four GPU platforms</h3>
+            <p class="tpanel__note">Energy per video and end-to-end speed-up, each against the full model on the same device. Methods are compared within a device, not across devices.</p>
+          </div>
+          <div class="seg seg--panel" role="tablist" aria-label="World model" id="t3Tabs"></div>
+        </div>
+        <div class="tpanel__scroll" tabindex="0" role="region" aria-label="Hardware table, scrolls sideways on small screens"><table class="ptbl ptbl--hw" id="t3Table"></table></div>
+        <div class="tpanel__foot">
+          <p class="tpanel__key"><span class="k-best">Bold</span> best and <span class="k-second">underlined</span> second best among the accelerated methods, as marked in the paper. A fresh call costs the same energy with or without DARC, so its savings follow the calls it skips.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== MATCHED SPEED (paper Tables 2 and 9, data: data.js paper.table9) -->
+  <section class="section section--tint" id="matched" aria-labelledby="results-h">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">At matched speed</p>
+        <h2 id="results-h" class="h2">Every method at exactly the same speed</h2>
+        <p class="section__sub">A cache that is allowed to run slower will always look better, so we also compare at matched speed. On each benchmark, every other cache keeps its released configuration and only its own speed knob is tuned, on calibration samples kept apart from the evaluation set, until it runs at DARC's end-to-end speed. The knob is chosen by speed alone, never by quality, and RACER joins as a fifth baseline. Fidelity is measured against the full model's own output for the same input and seed, so higher PSNR and lower LPIPS mean closer to what the full model would have produced. DARC is the closest on all seven benchmarks and all three metrics, 0.7 to 1.4 dB above the best other cache in PSNR.</p>
+      </div>
+    </div>
+    <div class="wrap wrap--wide">
+      <div class="seg seg--center" role="tablist" aria-label="Metric" id="metricTabs">
+        <button role="tab" aria-selected="true" data-metric="psnr">PSNR <span>↑</span></button>
+        <button role="tab" aria-selected="false" data-metric="ssim">SSIM <span>↑</span></button>
+        <button role="tab" aria-selected="false" data-metric="lpips">LPIPS <span>↓</span></button>
+      </div>
+      <div class="results" id="resultsGrid" aria-live="polite"></div>
+      <p class="note note--center" id="resultsNote">Each card is one benchmark, with every method at DARC's end-to-end speed on an H200 and sorted from closest to farthest.</p>
+
+      <!-- paper Table 9, data: data.js paper.table9 -->
+      <div class="tpanel tpanel--after reveal" id="t9">
+        <div class="tpanel__head">
+          <div class="tpanel__intro">
+            <h3 class="tpanel__title">Fidelity at matched speed on an H200</h3>
+            <p class="tpanel__note">Every cache is tuned on each benchmark to run at DARC's end-to-end speed. Each video is compared with the full model's output for the same input and seed.</p>
+          </div>
+          <div class="seg seg--panel" role="tablist" aria-label="World model" id="t9Tabs"></div>
+        </div>
+        <div class="tpanel__scroll" tabindex="0" role="region" aria-label="Matched-speed table, scrolls sideways on small screens"><table class="ptbl ptbl--t9" id="t9Table"></table></div>
+        <div class="tpanel__foot">
+          <p class="tpanel__key"><span class="k-best">Bold</span> best and <span class="k-second">underlined</span> second best in each column, as marked in the paper. The small grey value under DARC's PSNR is its gain over the best other cache.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== COMPARISONS -->
+  <section class="wrap wrap--wide section" id="videos" aria-labelledby="cmp-h">
+    <div class="section__head">
+      <p class="eyebrow">Side by side</p>
+      <h2 id="cmp-h" class="h2">The full model, DARC, and the strongest other cache</h2>
+      <p class="section__sub">For each benchmark we show a clip on which DARC is closer to the full model than every other cache in both PSNR and LPIPS, next to the cache with the best average PSNR on that benchmark at matched speed. In these clips DARC runs slightly faster than the target speed and the other cache slightly slower, so the other cache never gets less compute than DARC.</p>
+    </div>
+    <div class="explorer" id="explorer">
+      <div class="xtabs" role="tablist" aria-label="Benchmark" id="explorerTabs"></div>
+      <div class="explorer__stage">
+        <div class="tri-scroll">
+          <div class="tri">
+            <div class="frame frame--tri"><video id="triVideo" muted loop playsinline preload="none"></video>
+              <div class="tri__over" id="triOver" aria-hidden="true"></div>
+              <button class="play-toggle" type="button" data-target="triVideo" aria-label="Pause video"><span></span></button></div>
+            <div class="tri__labels" id="triLabels"></div>
+          </div>
+        </div>
+        <p class="swipe-hint">Swipe the video sideways to see all three panels.</p>
+        <p class="figure-note tri__caption" id="triCaption"></p>
+        <p class="tri__fine">PSNR and LPIPS under the videos are averages over the whole benchmark at matched speed, not scores of this one clip.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== PAPER FIGURE 4 -->
+  <section class="wrap wrap--wide section" aria-labelledby="fig4-h">
+    <div class="section__head">
+      <p class="eyebrow">Fine detail</p>
+      <h2 id="fig4-h" class="h2">What the other caches lose</h2>
+      <p class="section__sub">WorldCache loses fine detail, such as the wall outlet in the bathroom. EasyCache adds artefacts, red streaks in the bathroom and bare trees in the grassland. DARC stays closest to the unaccelerated reference while running fastest, with LPIPS 0.10 in both scenes.</p>
+    </div>
+    <figure class="paperfig">
+      <img src="assets/img/paper_fig4.webp" width="1670" height="690" loading="lazy" decoding="async" alt="Two SANA-WM scenes, a bathroom and a grassland, at two times each with zoomed crops. Rows show SANA-WM, WorldCache, EasyCache and DARC. WorldCache loses the wall outlet, EasyCache adds red streaks and bare trees, DARC matches the reference.">
+    </figure>
+    <p class="swipe-hint">Swipe the figure sideways to see both scenes.</p>
+  </section>
+
+  <!-- ===================================================== GRID -->
+  <section class="wrap wrap--wide section" aria-labelledby="grid-h">
+    <div class="section__head">
+      <p class="eyebrow">Same input, same speed</p>
+      <h2 id="grid-h" class="h2">Six caches, one robot</h2>
+      <p class="section__sub">Cosmos-Predict2.5 continues a robot arm reaching across a table. Every cache runs at its measured setting closest to the same target speed, DARC on the faster side. Three of them dissolve the arm, two end in a different pose, and DARC follows the full model to the last frame.</p>
+    </div>
+    <div class="grid-video" id="gridVideo" data-clip="grid_pai_robot">
+      <div class="frame frame--grid">
+        <video id="gridV" muted loop playsinline preload="none" data-src="assets/videos/grid_pai_robot.mp4" poster="assets/posters/grid_pai_robot.webp"></video>
+        <div class="grid-video__labels" id="gridLabels"></div>
+        <button class="play-toggle" type="button" data-target="gridV" aria-label="Pause video"><span></span></button>
+      </div>
+    </div>
+    <p class="swipe-hint">Swipe the video sideways to see all seven caches.</p>
+  </section>
+
+  <!-- ===================================================== GALLERY -->
+  <section class="wrap wrap--wide section" aria-labelledby="gal-h">
+    <div class="section__head">
+      <p class="eyebrow">More worlds</p>
+      <h2 id="gal-h" class="h2">DARC across four world models</h2>
+      <p class="section__sub">Press and hold a clip, or use its switch, to see the full model's output for the same input. Every frame is shown uncropped.</p>
+    </div>
+    <div class="gallery" id="gallery"></div>
+  </section>
+
+  <!-- ===================================================== LONG ROLLOUTS (paper Table 20, data: data.js paper.table20) -->
+  <section class="section section--tint" aria-labelledby="roll-h">
+    <div class="wrap">
+      <div class="section__head">
+        <p class="eyebrow">Over long rollouts</p>
+        <h2 id="roll-h" class="h2">Closest at the start, closest at the end</h2>
+        <p class="section__sub">Any cache changes the sampling trajectory, so its distance from the full model can grow as a video rolls out. With every method at matched speed, DARC has the lowest deviation at both the start and the end of the video on all three models below, and the smallest growth between the two. On MiniWorld rollouts of up to 1,021 frames, four times the length of the main benchmark, DARC keeps the highest PSNR to the full model in every stretch, with no sudden breakdown.</p>
+      </div>
+    </div>
+    <div class="wrap wrap--wide">
+      <div class="tpanel reveal" id="t20">
+        <div class="tpanel__head">
+          <div class="tpanel__intro">
+            <h3 class="tpanel__title">Deviation along the rollout</h3>
+            <p class="tpanel__note">Paired LPIPS to the full model's output for the same sample and seed, at the start and at the end of each video, with every method at matched speed. Lower is closer.</p>
+          </div>
+        </div>
+        <div class="tpanel__scroll" tabindex="0" role="region" aria-label="Rollout table, scrolls sideways on small screens"><table class="ptbl" id="rolloutTable"></table></div>
+        <div class="tpanel__foot">
+          <p class="tpanel__key"><span class="k-best">Bold</span> lowest value in each column, as marked in the paper. SANA-WM denoises the whole 60-second video at once, while MiniWorld and Astra generate autoregressively.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== AETHER (paper Table 12) -->
+  <section class="section" aria-labelledby="aether-h">
+    <div class="wrap">
+    <div class="section__head">
+      <p class="eyebrow">Against published results</p>
+      <h2 id="aether-h" class="h2">A fifth world model, Aether-5B</h2>
+      <p class="section__sub">WorldDynCache has not released its code, so we ran DARC on its own benchmark, Aether-5B on WorldScore, and compare with the values it publishes. At the same share of model calls DARC reaches 35.10 dB PSNR against 33.21 dB, with LPIPS 0.035 against 0.061.</p>
+    </div>
+    </div>
+    <div class="wrap wrap--wide">
+    <div class="tpanel reveal" id="t12">
+      <div class="tpanel__head">
+        <div class="tpanel__intro">
+          <h3 class="tpanel__title">Aether-5B on WorldScore</h3>
+          <p class="tpanel__note">480×720, 41 frames, 50 steps. PSNR, SSIM and LPIPS are measured against the unaccelerated Aether-5B output.</p>
+        </div>
+      </div>
+      <div class="tpanel__scroll" tabindex="0" role="region" aria-label="Aether table, scrolls sideways on small screens"><table class="ptbl" id="aetherTable"></table></div>
+      <div class="tpanel__foot">
+        <p class="tpanel__key">Rows marked published are the values WorldDynCache reports for itself and four other caches. DARC is our run at the same share of model calls, which is the fraction of the full model's calls. <span class="k-best">Bold</span> marks the best value, as in the paper.</p>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- ===================================================== BIBTEX -->
+  <section class="wrap section" id="bibtex" aria-labelledby="bib-h">
+    <div class="section__head">
+      <p class="eyebrow">Citation</p>
+      <h2 id="bib-h" class="h2">BibTeX</h2>
+    </div>
+    <div class="bib">
+      <button class="bib__copy" type="button" id="bibCopy">Copy</button>
+<pre id="bibText"><code>@misc{nawaz2026darc,
+  title  = {Accelerating Video World Models at the Edge via
+            Defect-Adaptive Reanchoring},
+  author = {Nawaz, Umair and Khan, Ufaq and Shaker, Abdelrahman M and
+            Khan, Muhammad Haris and Khan, Salman and Khan, Fahad Shahbaz},
+  year   = {2026}
+}</code></pre>
+    </div>
+  </section>
+
+  <section class="wrap section section--last" aria-labelledby="ack-h">
+    <h2 id="ack-h" class="h3">Acknowledgements</h2>
+    <p class="ack">DARC runs on top of SANA-WM, Cosmos-Predict2.5, MiniWorld, Astra and Aether, and is compared with EasyCache, WorldCache, FlowCache, NaviCache and RACER. Evaluation uses VBench, PAI-Bench, DROID, RealEstate10K, Sekai and WorldScore. We thank the authors of all of them for releasing their work.</p>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap footer__inner">
+    <span>DARC project page</span>
+    <a href="#top">Back to top ↑</a>
+  </div>
+</footer>
+
+<script src="assets/data/data.js"></script>
+<script src="js/app.js"></script>
+<script src="js/loop.js"></script>
+</body>
+</html>
