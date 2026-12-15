@@ -79,7 +79,7 @@ class Server(ThreadingHTTPServer):
     daemon_threads = True
 
     def handle_error(self, request, client_address):
-        # Browsers drop video connections all the time when they seek or loop. That is not an error.
+        # Clients close video connections when seeking, which is not an error.
         import sys
         if not isinstance(sys.exc_info()[1], (BrokenPipeError, ConnectionResetError, ConnectionAbortedError)):
             super().handle_error(request, client_address)

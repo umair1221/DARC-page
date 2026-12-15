@@ -1,7 +1,5 @@
-/* DARC project page: the animated method figure, "One sampling run, step by step".
-   Data: window.DARC_DATA.loop, precomputed by applying DARC's routing rules exactly
-   (darc/controller.py) to a toy 24-step run, so every call, forecast, defect, beta refit and exposure value drawn here
-   is what the rules produce for that toy. Plain JavaScript, no dependencies. */
+/* DARC project page: animated method figure.
+   Data is read from window.DARC_DATA.loop, a 24-step example computed with the DARC routing rules. No dependencies. */
 (function () {
   "use strict";
   var L = (window.DARC_DATA || {}).loop, fig = document.getElementById("loop");
@@ -11,7 +9,7 @@
   var S = L.steps, N = L.n, EPS = L.eps, CAP = L.span_cap;
   function byId(id) { return document.getElementById(id); }
 
-  /* ------------------------------------------------------------------ svg helpers */
+  /* SVG helpers */
   function el(tag, a, parent, text) {
     var e = document.createElementNS(NS, tag);
     if (a) for (var k in a) if (a[k] !== null && a[k] !== undefined) e.setAttribute(k, a[k]);
@@ -19,7 +17,7 @@
     if (parent) parent.appendChild(e);
     return e;
   }
-  function label(parent, x, y, base, subscript, cls, anchor) {   // text with an optional subscript
+  function label(parent, x, y, base, subscript, cls, anchor) {   // Text with an optional subscript
     var t = el("text", { x: x, y: y, "class": cls || "lp-lbl", "text-anchor": anchor || "start" }, parent);
     el("tspan", null, t, base);
     if (subscript) el("tspan", { dy: 3.5, "font-size": "78%" }, t, subscript);
@@ -31,7 +29,7 @@
   }
   function num(x, d) { return (x < 0 ? "-" : "") + Math.abs(x).toFixed(d); }
 
-  /* ------------------------------------------------------------------ derived quantities */
+  /* Derived quantities */
   var lastCall = [], calls = 0;
   (function () {
     var la = -1;
@@ -40,7 +38,7 @@
   function prevExposure(k) { return k > 0 ? S[k - 1].exposure : 0; }
   function lastChecked(k) { for (var j = Math.min(k, N - 1); j >= 0; j--) if (S[j].defect !== undefined) return j; return -1; }
 
-  /* ------------------------------------------------------------------ output plot in the anchor frame (alpha) */
+  /* Output plot in the anchor frame */
   var A_MIN = -1.35, A_MAX = 2.45;
   function anchorFrame(g, box, pr, extra) {
     var y0 = S[pr.a].y, y1 = S[pr.b].y, slope = y1 - y0;
@@ -66,7 +64,7 @@
   function blendLine(g, F, beta, cls) {
     return el("line", { x1: F.X(0), y1: F.Y(F.y1), x2: F.X(A_MAX), y2: F.Y(F.y1 + beta * A_MAX * F.slope), "class": cls }, g);
   }
-  function endLabels(g, F, items) {        // right-hand labels of the lines, pushed apart so they never overlap
+  function endLabels(g, F, items) {        // Line labels, spaced so they never overlap
     items.forEach(function (it) { it.y = F.Y(it.v); });
     items.sort(function (a, b) { return a.y - b.y; });
     for (var i = 1; i < items.length; i++) if (items[i].y - items[i - 1].y < 12) items[i].y = items[i - 1].y + 12;
@@ -80,7 +78,7 @@
     label(g, F.X(0), F.Y(F.y1) + (up0 ? 17 : -9), "Y", "1", "lp-lbl lp-lbl--ink", "middle");
   }
 
-  /* ------------------------------------------------------------------ 1. predict */
+  /* Step 1: predict */
   var PX = function (p) { return 26 + p * 300; }, PY = function (v) { return 88 - v * 300; };
   function drawPredict(k) {
     var svg = fresh(byId("lpPredictFig"), 360, 252, "Forecast of the network output from the last two fresh outputs");
@@ -96,7 +94,7 @@
       el("text", { x: 180, y: 198, "class": "lp-empty lp-empty--sub", "text-anchor": "middle" }, svg, "The first calls collect two anchors.");
       return;
     }
-    // states: anchors, the line through them, the current state and its drift off that line
+    // Anchors, anchor line, current state and its drift
     var A = S[pr.a].x, B = S[pr.b].x, cx = B[0] - A[0], cy = B[1] - A[1];
     var ext = Math.max(pr.alpha_x, 0.4) + 0.45;
     el("line", { x1: PX(A[0]), y1: PY(A[1]), x2: PX(B[0]), y2: PY(B[1]), "class": "lp-chord" }, svg);
@@ -108,7 +106,7 @@
     el("circle", { cx: PX(B[0]), cy: PY(B[1]), r: 4.2, "class": "lp-anchor" }, svg);
     el("circle", { cx: PX(X[0]), cy: PY(X[1]), r: 9, "class": "lp-halo" }, svg);
     el("circle", { cx: PX(X[0]), cy: PY(X[1]), r: 5, "class": "lp-cur" }, svg);
-    // labels sit off the anchor line: "anchors" on one side of it, x_k and its drift on the side where x_k is
+    // Labels on either side of the anchor line
     var sx = PX(B[0]) - PX(A[0]), sy = PY(B[1]) - PY(A[1]), sl = Math.hypot(sx, sy) || 1, nx = -sy / sl, ny = sx / sl;
     var side = (PX(X[0]) - PX(Fx)) * nx + (PY(X[1]) - PY(Fy)) * ny >= 0 ? 1 : -1;
     var mx = (PX(A[0]) + PX(B[0])) / 2 - side * nx * 13, my = (PY(A[1]) + PY(B[1])) / 2 - side * ny * 13 + 4;
@@ -117,11 +115,11 @@
     var ux = dpx > 1 ? (PX(X[0]) - PX(Fx)) / dpx : nx * side, uy = dpx > 1 ? (PY(X[1]) - PY(Fy)) / dpx : ny * side;
     var lx = PX(X[0]) + ux * 14, ly = PY(X[1]) + uy * 14 + 4;
     label(svg, lx, Math.max(12, Math.min(98, ly)), "x", "k", "lp-lbl lp-lbl--teal", ux > 0.35 ? "start" : ux < -0.35 ? "end" : "middle");
-    if (dpx > 14) {                        // beside the middle of the drift segment, on its right-hand normal
+    if (dpx > 14) {                        // Next to the midpoint of the drift segment
       var px = -uy, py = ux, ddx = (PX(X[0]) + PX(Fx)) / 2 + px * 7, ddy = (PY(X[1]) + PY(Fy)) / 2 + py * 7 + 4;
       el("text", { x: ddx, y: Math.max(13, Math.min(97, ddy)), "class": "lp-lbl lp-lbl--amber", "text-anchor": px >= 0 ? "start" : "end" }, svg, "drift");
     }
-    // outputs: hold, extend, the calibrated blend between them, and the forecasts of this run
+    // Outputs: hold, extend, calibrated blend and forecasts
     var run = [];
     for (var i = lastCall[Math.min(k, N - 1)] + 1; i <= Math.min(k, N - 1); i++) if (S[i].pred) run.push(S[i]);
     var F = anchorFrame(svg, { x0: 30, x1: 300, y0: 124, y1: 222 }, pr, run.map(function (q) { return q.pred.yhat; }));
@@ -144,7 +142,7 @@
     ]);
   }
 
-  /* ------------------------------------------------------------------ 2. measure */
+  /* Step 2: measure */
   function drawMeasure(k) {
     var svg = fresh(byId("lpMeasureFig"), 360, 252, "The saved forecast checked against the fresh output");
     var j = lastChecked(k);
@@ -164,7 +162,7 @@
     el("line", { x1: ax - 4, x2: ax + 4, y1: yt, y2: yt, "class": "lp-defect" }, g);
     el("circle", { cx: ax, cy: yh, r: 5, "class": "lp-fc" }, g);
     el("circle", { cx: ax, cy: yt, r: 5, "class": "lp-truth" }, g);
-    // a key row instead of point labels, which would sit on the lines when the forecast was close
+    // Legend row instead of point labels
     var KY = 177;
     el("circle", { cx: 10, cy: KY - 4, r: 4.5, "class": "lp-truth" }, g);
     label(g, 19, KY, "Y", "k", "lp-lbl lp-lbl--ink");
@@ -181,7 +179,7 @@
       { v: F.y1 + A_MAX * F.slope, text: "extend", cls: "lp-lbl" },
       { v: F.y1 + s.beta_new * A_MAX * F.slope, text: "new β", cls: "lp-lbl lp-lbl--teal" }
     ]);
-    // the blend weight, refit to where the true output fell between holding and extending
+    // Blend weight, refit from the measured output
     var tx0 = 40, tx1 = 300, TY = 222, TX = function (b) { return tx0 + b * (tx1 - tx0); };
     el("line", { x1: 0, x2: 360, y1: 190, y2: 190, "class": "lp-rule" }, g);
     el("text", { x: 4, y: 206, "class": "lp-cap" }, g, "refit β");
@@ -204,7 +202,7 @@
     }
   }
 
-  /* ------------------------------------------------------------------ 3. reanchor */
+  /* Step 3: reanchor */
   var REASON_SHORT = { bootstrap: "anchor", calibration: "first check", budget: "would pass ε", "span cap": "span cap m", "last step": "last step" };
   function drawReanchor(k) {
     var svg = fresh(byId("lpReanchorFig"), 360, 252, "Exposure score against the budget epsilon");
@@ -229,7 +227,7 @@
     el("text", { x: GX + GW + 9, y: GY(EPS) + 4, "class": "lp-lbl lp-lbl--ink" }, svg, "ε");
     el("text", { x: GX + GW / 2, y: G1 + 18, "class": "lp-tick", "text-anchor": "middle" }, svg, "0");
 
-    // the charge of this step, term by term
+    // Exposure charge of this step, term by term
     var R = 104, y = 34, T = s.action === "T";
     var head = T ? "Prediction, step " + (kk + 1) : "Network call, step " + (kk + 1);
     el("text", { x: R, y: y, "class": "lp-lbl lp-lbl--ink lp-lbl--big" }, svg, head);
@@ -260,14 +258,14 @@
       el("rect", { x: R, y: y - 14, width: 248, height: 24, rx: 12, "class": "lp-chip" }, svg);
       el("text", { x: R + 12, y: y + 2, "class": "lp-chip__t" }, svg, "call · " + REASON_SHORT[s.reason] + " · exposure → 0");
     }
-    // steps since the last call against the span cap m (so at most m - 1 predictions run in a row)
+    // Steps since the last call against the span cap m
     var span = kk >= 3 ? kk - lastCall[kk] : 0;
     el("text", { x: R, y: 214, "class": "lp-lbl" }, svg, "steps since the last call");
     el("text", { x: 352, y: 214, "class": "lp-mono", "text-anchor": "end" }, svg, span + " / m = " + CAP);
     for (var p = 0; p < CAP; p++) el("circle", { cx: R + 9 + p * 24.4, cy: 232, r: 5, "class": "lp-pip" + (p < span ? (p === CAP - 1 || (!T && p === span - 1) ? " is-on is-call" : " is-on") : "") }, svg);
   }
 
-  /* ------------------------------------------------------------------ timeline */
+  /* Timeline */
   function drawTimeline(k) {
     var box = byId("loopTimeline"), w = Math.max(300, Math.round(box.clientWidth || 700));
     var svgBox = box.querySelector(".loop__tl") || box.insertBefore(document.createElement("div"), box.firstChild);
@@ -302,7 +300,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ the state: noise level of the latent */
+  /* Latent state */
   var canvas = byId("loopCanvas"), ctx = canvas && canvas.getContext ? canvas.getContext("2d") : null;
   var img = new Image(), noise = null, shownSigma = 1, sigmaAnim = 0;
   function makeNoise() {
@@ -314,7 +312,7 @@
       var shared = gauss();
       for (var ch = 0; ch < 3; ch++) {
         var g = gauss();
-        // 0.8 shared + 0.6 own draw is still N(0, 1) per channel but reads as grain rather than confetti (0.55 = contrast)
+        // Shared and per-channel noise keep unit variance, 0.55 sets the contrast
         d.data[i + ch] = Math.max(0, Math.min(255, 127.5 * (0.55 * (0.8 * shared + 0.6 * g) + 1)));
       }
       d.data[i + 3] = 255;
@@ -322,7 +320,7 @@
     x.putImageData(d, 0, 0);
     return c;
   }
-  function paint(sigma) {        // x_sigma = (1 - sigma) x_0 + sigma eps, the flow-matching interpolation, in display space
+  function paint(sigma) {        // Flow-matching interpolation x = (1 - sigma) x0 + sigma eps
     if (!ctx) return;
     if (!noise) noise = makeNoise();
     ctx.globalAlpha = 1; ctx.drawImage(noise, 0, 0);
@@ -344,7 +342,7 @@
   img.onload = function () { paint(shownSigma); };
   img.src = "assets/img/loop_frame.webp";
 
-  /* ------------------------------------------------------------------ status and playback */
+  /* Status and playback */
   var REASON = {
     bootstrap: "Network call. The first two calls give DARC its two anchors.",
     calibration: "Network call. The third call checks the first forecast and fits β.",

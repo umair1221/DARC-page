@@ -1,71 +1,65 @@
-# DARC project page
+<h1 align="center">DARC Project Page</h1>
 
-Static project page for *Accelerating Video World Models at the Edge via Defect-Adaptive Reanchoring* (DARC).
-Plain HTML, CSS and JavaScript with no build step and no framework. Everything is local, including the fonts, so the page makes no outside requests.
+<p align="center">
+  <a href="https://umair1221.github.io/DARC-page/"><img src="https://img.shields.io/badge/Project-Page-126B74.svg" alt="Project page"></a>
+  <a href="https://openreview.net/pdf?id=7lPelnWkM5"><img src="https://img.shields.io/badge/Paper-OpenReview-8C1B13.svg" alt="Paper on OpenReview"></a>
+  <a href="https://github.com/umair1221/DARC"><img src="https://img.shields.io/badge/Code-GitHub-181717.svg?logo=github" alt="Code on GitHub"></a>
+</p>
+
+<p align="center">
+  Source of the project page for<br>
+  <b>Accelerating Video World Models at the Edge via Defect-Adaptive Reanchoring</b>
+</p>
+
+<p align="center">
+  Umair Nawaz<sup>1</sup>, Ufaq Khan<sup>1</sup>, Abdelrahman M Shaker<sup>1</sup>, Muhammad Haris Khan<sup>1</sup>,
+  Salman Khan<sup>1</sup>, Fahad Shahbaz Khan<sup>1,2</sup>
+  <br>
+  <sup>1</sup>Mohamed bin Zayed University of Artificial Intelligence &nbsp;&nbsp; <sup>2</sup>Linköping University
+</p>
+
+DARC is a training-free controller that lets a video world model predict its output at some denoising steps instead of
+recomputing it, and decides when to call the model again by measuring how wrong its last prediction was. The page
+presents the method, results on four world models and seven benchmarks, measurements on five GPU platforms and video
+comparisons with prior caches. The code is available at [umair1221/DARC](https://github.com/umair1221/DARC).
+
+## Contents
 
 ```
-index.html            page content (the author and link block is marked near the top)
-css/style.css         styles. Light theme by default, dark only when the visitor picks it with the toggle
-css/fonts.css         @font-face rules for the self-hosted fonts
-js/app.js             interactive parts: compare slider, logged schedule, routing and ablation,
-                      paper Tables 1, 3 and 9, matched-speed results, video explorer, gallery, long rollouts, Aether
-js/loop.js            the animated method figure ("One sampling run, step by step")
-assets/data/data.js   all data of the page (see below)
-assets/videos/        teaser.mp4 (the hero, same file as DARC/assets/teaser.mp4) and 17 H.264 clips
-                      (yuv420p, faststart, no audio), about 39 MB in total
-assets/posters/       one WebP poster per clip
-assets/img/           favicon, Figure 4 of the paper (paper_fig4.webp), the street frame of the method figure (loop_frame.webp),
-                      the link-preview image (share.jpg, the teaser's title frame)
-assets/fonts/         IBM Plex Sans (400, 400 italic, 500, 600, 700) and IBM Plex Mono (500, 600), Latin, Latin Extended
-                      and Greek subsets as WOFF2, with their SIL Open Font License (OFL.txt)
-tools/                local preview server and link checker (not needed to serve the page)
+index.html        page content
+css/              styles and font definitions
+js/app.js         interactive figures, tables and video players
+js/loop.js        animated method figure
+assets/data/      results and video metadata
+assets/videos/    teaser and comparison videos (H.264)
+assets/posters/   video posters
+assets/img/       figures and the link-preview image
+assets/fonts/     IBM Plex Sans and IBM Plex Mono
+tools/            local preview server and link checker
 ```
 
-## Where the numbers come from
+## Running locally
 
-Every result on the page is taken from the paper and lives in `assets/data/data.js` under `paper`.
-
-| Key | Paper | Shown in |
-| :--- | :--- | :--- |
-| `table1_full` | Table 1, quality and efficiency on an H200 | Results |
-| `table3`, `table3_marks` | Table 3, efficiency across four GPUs | Across hardware |
-| `table4` | Table 4, cumulative ablation | Why it works |
-| `routing` | Figure 5 and Table 14, routing-signal alignment | Why it works |
-| `table9` | Tables 2 and 9, fidelity at matched speed, with DARC's speed per benchmark | At matched speed (cards and Table 9), video labels |
-| `table20` | Table 20, deviation along the rollout | Over long rollouts |
-| `table12` | Table 12, Aether-5B on WorldScore | Against published results |
-
-Two parts of `data.js` are not paper tables. `site.schedule` is the schedule DARC logged on one SANA-Bench video (the
-street scene of the slider), and `loop` is the toy 24-step run drawn by the method figure. The numbers under the
-comparison videos are benchmark averages from Table 9, not per-clip scores.
-
-`bold` and `underlined` in Tables 1 and 3 follow the marks printed in the paper. Table 9 marks the best and second best
-value of each column, which is the rule the paper states for it and gives the same marks.
-
-## Preview locally
+The page is static and has no build step or dependencies.
 
 ```bash
-cd website
-python tools/serve.py --port 8000
-# open http://localhost:8000
-python tools/check_links.py      # every local file the page references exists
+python tools/serve.py --port 8000      # then open http://localhost:8000
+python tools/check_links.py            # checks that every referenced file exists
 ```
 
-`tools/serve.py` is the standard library server plus HTTP Range support. Plain `python -m http.server` also serves the
-page, but Safari will not play the videos from it and other browsers cannot seek them. GitHub Pages supports Range
-requests, so the deployed site needs nothing extra.
+The preview server supports HTTP range requests, which Safari needs to play and seek the videos.
 
-Opening `index.html` straight from disk also works, because the data is bundled in `assets/data/data.js`.
+## Citation
 
-## Before publishing
+```bibtex
+@misc{nawaz2026darc,
+  title  = {Accelerating Video World Models at the Edge via Defect-Adaptive Reanchoring},
+  author = {Nawaz, Umair and Khan, Ufaq and Shaker, Abdelrahman M and Khan, Muhammad Haris and Khan, Salman and Khan, Fahad Shahbaz},
+  year   = {2026}
+}
+```
 
-* Fill in the arXiv button in `index.html` (marked `TODO` in the author and link block). Paper and Code are linked.
-* The page URL (https://umair1221.github.io/DARC-page/) is set in `index.html` (canonical link, `og:url`, `og:image`). Change all three if the
-  repository gets another name.
+## Acknowledgements
 
-## Deploy to GitHub Pages
-
-1. Copy the contents of this folder to the root of the repository `umair1221/DARC-page`. The `tools/` folder can be
-   left out.
-2. In the repository settings, open *Pages*, choose *Deploy from a branch*, and pick the branch and folder.
-3. The page is served at https://umair1221.github.io/DARC-page/. All paths are relative, so no configuration is needed.
+The videos are generated with SANA-WM, Cosmos-Predict2.5, MiniWorld and Astra. The page uses the IBM Plex typefaces,
+distributed under the SIL Open Font License 1.1 ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)).

@@ -1,11 +1,10 @@
-/* DARC project page. Plain JavaScript, no dependencies.
-   Data: assets/data/data.js (window.DARC_DATA). Every number shown on the page comes from the paper (DARC_DATA.paper),
-   except the logged schedule of one SANA-WM video (DARC_DATA.site) and the worked example of the method figure. */
+/* DARC project page: interactive figures, tables and videos.
+   Data is read from assets/data/data.js (window.DARC_DATA). No dependencies. */
 (function () {
   "use strict";
   var D = window.DARC_DATA || { site: {}, clips: {}, paper: {} };
   var S = D.site || {}, C = D.clips || {}, P = D.paper || {};
-  // matched-speed results (paper Table 9) and DARC's end-to-end speed on each benchmark (paper Tables 1 and 2)
+  // Matched-speed results and DARC's speed on each benchmark
   var MATCHED = (P.table9 && P.table9.benchmarks) || [];
   var BENCH = {}; MATCHED.forEach(function (b) { BENCH[b.key] = b; });
   function benchOf(c) { return c && BENCH[c.bench_name || c.bench]; }
@@ -28,7 +27,7 @@
   }
   function txt(parent, x, y, str, attrs) { attrs = attrs || {}; attrs.x = x; attrs.y = y; var t = s("text", attrs, parent); t.textContent = str; return t; }
   function speedLabel(x) { return x.toFixed(2) + "× faster"; }
-  // b: the benchmark (paper.table9), so that LPIPS gets four decimals in every row where the paper prints them (DROID)
+  // b: benchmark entry, used for its LPIPS precision
   function fmtMetric(m, v, b) {
     if (m === "psnr") return v.toFixed(2);
     if (m === "ssim") return v.toFixed(3);
@@ -38,11 +37,11 @@
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { window.localStorage.setItem(k, v); } catch (e) { /* storage unavailable */ } }
 
-  /* ------------------------------------------------------------------ theme + nav */
+  /* Theme and navigation */
   function initTheme() {
     var btn = $("#themeToggle"); if (!btn) return;
     btn.addEventListener("click", function () {
-      var root = document.documentElement, cur = root.getAttribute("data-theme") || "light";   // light unless chosen
+      var root = document.documentElement, cur = root.getAttribute("data-theme") || "light";   // light by default
       var next = cur === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next); lsSet("darc-theme-v2", next);
     });
@@ -61,7 +60,7 @@
     Object.keys(map).forEach(function (id) { var t = document.getElementById(id); if (t) io.observe(t); });
   }
 
-  /* ------------------------------------------------------------------ videos: lazy load, play only when visible */
+  /* Videos: lazy loading, playback when visible */
   var playIO = null;
   function setPaused(v, paused) {
     $$('.play-toggle').forEach(function (b) {
@@ -100,10 +99,10 @@
     });
   }
 
-  /* ------------------------------------------------------------------ hero */
+  /* Hero */
   function initHero() { var v = $("#heroVideo"); if (v) watch(v); }
 
-  /* ------------------------------------------------------------------ compare slider */
+  /* Comparison slider */
   function initSlider() {
     var root = $("#slider"); if (!root) return;
     var clip = C[root.getAttribute("data-clip")];
@@ -126,7 +125,7 @@
     v.addEventListener("loadeddata", function () { draw(); loop(); }, { once: true });
     v.addEventListener("seeked", draw);
     watch(v);
-    // a short sweep once, so readers see that the divider moves
+    // Sweep the divider once as a hint
     if (!REDUCE && "IntersectionObserver" in window) {
       var io = new IntersectionObserver(function (es) {
         if (!es[0].isIntersecting) return; io.disconnect();
@@ -148,7 +147,7 @@
     setPos(0.5);
   }
 
-  /* ------------------------------------------------------------------ logged schedule */
+  /* Logged schedule */
   function initSchedule() {
     var box = $("#schedPlot"), tip = $("#schedTip"), sc = S.schedule; if (!box || !sc) return;
     var st = sc.steps, n = st.length, eps = sc.error_budget;
@@ -161,7 +160,7 @@
     function X(k) { return L + (k + 0.5) * cell; }
     function Y(r) { return pB - (r / yMax) * (pB - pT); }
     function YS(sg) { return pB - sg * (pB - pT); }
-    // grid + axes
+    // Grid and axes
     var ticks = [0, eps / 2, eps, yMax].filter(function (v, i, a) { return a.indexOf(v) === i; });
     [0, 0.05, 0.1].concat([]).forEach(function (v) { if (v <= yMax + 1e-9) { s("line", { x1: L, x2: VW - R, y1: Y(v), y2: Y(v), "class": "s-grid" }, svg); txt(svg, L - 8, Y(v) + 4, v.toFixed(2), { "class": "s-tick", "text-anchor": "end" }); } });
     s("line", { x1: L, x2: VW - R, y1: pB, y2: pB, "class": "s-axis" }, svg);
@@ -171,27 +170,27 @@
     for (var k = 0; k < n - 5; k += 10) txt(svg, X(k), pB + 18, String(k), { "class": "s-tick", "text-anchor": "middle" });
     txt(svg, X(n - 1), pB + 18, String(n - 1), { "class": "s-tick", "text-anchor": "middle" });
     txt(svg, (L + VW - R) / 2, pB + 44, "denoising step", { "class": "s-tick", "text-anchor": "middle" });
-    // noise level
+    // Noise level
     var dS = st.map(function (d, i) { return (i ? "L" : "M") + X(d.k).toFixed(1) + " " + YS(d.sigma).toFixed(1); }).join(" ");
     s("path", { d: dS, "class": "s-sigma" }, svg);
-    // budget
+    // Budget
     s("line", { x1: L, x2: VW - R, y1: Y(eps), y2: Y(eps), "class": "s-budget" }, svg);
     txt(svg, L + 6, Y(eps) - 6, "budget ε = " + eps, { "class": "s-tick", fill: "var(--amber)" });
-    // exposure sawtooth: rises over predictions, back to zero at each call
+    // Exposure: accumulates over predictions, resets at each model call
     var pts = [], area = "";
     st.forEach(function (d) { pts.push([X(d.k), Y(d.fresh ? 0 : d.risk)]); });
     var dE = pts.map(function (p, i) { return (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1); }).join(" ");
     area = dE + " L" + pts[pts.length - 1][0].toFixed(1) + " " + pB + " L" + pts[0][0].toFixed(1) + " " + pB + " Z";
     s("path", { d: area, "class": "s-area" }, svg);
     s("path", { d: dE, "class": "s-exp" }, svg);
-    // triggers: projected exposure that made DARC call the model
+    // Projected exposure that triggered a model call
     st.forEach(function (d) {
       if (d.fresh && d.reason === "error_budget") {
         s("line", { x1: X(d.k), x2: X(d.k), y1: pB, y2: Y(d.risk), stroke: "var(--amber)", "stroke-width": 1, "stroke-dasharray": "2 3", opacity: 0.8 }, svg);
         s("circle", { cx: X(d.k), cy: Y(d.risk), r: 3.6, "class": "s-trigger" }, svg);
       }
     });
-    // cells + hover columns
+    // Step cells and hover columns
     var cells = [];
     st.forEach(function (d) {
       var g = s("g", { "class": "s-cell" }, svg);
@@ -219,7 +218,7 @@
     });
   }
 
-  /* ------------------------------------------------------------------ results at matched speed (paper Table 9) */
+  /* Results at matched speed */
   function shortModel(m) { return m.replace(/-[0-9.]+B$/, ""); }
   function dots(card, rows, key, fmt, lowerBetter, aria) {
     rows = rows.slice().sort(function (x, y) { return lowerBetter ? x[key] - y[key] : y[key] - x[key]; });
@@ -265,9 +264,9 @@
     drawResults("psnr");
   }
 
-  /* ------------------------------------------------------------------ explorer */
+  /* Video explorer */
   var EXPLORER = ["cmp_sana_cafe", "cmp_vbi2v_birds", "cmp_t2v_panda", "cmp_pai_sky", "cmp_droid", "cmp_re10k", "cmp_sekai"];
-  // under each video, the method's average over the whole benchmark at matched speed (paper Table 9)
+  // Label under each video: benchmark average at matched speed
   function panelMeta(c, p) {
     if (p.method === "Unaccelerated") return "every network call · the reference";
     var b = benchOf(c), r = rowOf(b, p.method);
@@ -282,7 +281,7 @@
     function stat(name, val) { return '<span class="pstat"><small>' + name + "</small>" + val + "</span>"; }
     function select(k) {
       btns.forEach(function (b) { var on = b.dataset.k === k; b.setAttribute("aria-selected", on ? "true" : "false"); b.tabIndex = on ? 0 : -1; });
-      var c = C[k], bm = benchOf(c), n = c.panels.length, sep = 6, pw = (c.width - sep * (n - 1)) / n;   // panels are joined by 6 px bars
+      var c = C[k], bm = benchOf(c), n = c.panels.length, sep = 6, pw = (c.width - sep * (n - 1)) / n;   // 6 px gap between panels
       v.setAttribute("poster", "assets/posters/" + k + ".webp");
       v.dataset.src = "assets/videos/" + k + ".mp4"; v.removeAttribute("src"); v.load();
       v.style.aspectRatio = c.width + " / " + c.height;
@@ -303,7 +302,7 @@
       var r = v.getBoundingClientRect();
       if (r.top < window.innerHeight && r.bottom > 0) { load(v); tryPlay(v); }
     }
-    // one pill per world model, its benchmarks inside
+    // One tab group per world model
     var groups = [];
     items.forEach(function (k) {
       var g = groups[groups.length - 1];
@@ -328,7 +327,7 @@
     watch(v);
   }
 
-  /* ------------------------------------------------------------------ grid */
+  /* Grid */
   function initGrid() {
     var root = $("#gridVideo"); if (!root) return;
     var c = C[root.getAttribute("data-clip")], v = $("video", root), box = $("#gridLabels");
@@ -348,9 +347,8 @@
     box.appendChild(lg);
   }
 
-  /* ------------------------------------------------------------------ gallery */
-  // SANA-WM on the first row, the other three world models on the second. Each card is as wide as its clip's aspect
-  // ratio asks, so all videos of a row share one height, no frame is cropped and no card ends early
+  /* Gallery */
+  // Justified rows, SANA-WM first. Cards keep the aspect ratio of their clip, so no video is cropped.
   var GALLERY = ["gal_kitchen", "gal_street", "gal_reading", "gal_eagle", "gal_cat", "gal_sekai_dusk", "gal_droid_room", "gal_re10k_house"];
   function initGallery() {
     var box = $("#gallery"); if (!box) return;
@@ -386,9 +384,9 @@
       for (var i = 0; i < cards.length; i += n) {
         var row = cards.slice(i, i + n), sum = 0;
         row.forEach(function (c) { sum += +c.dataset.ar; });
-        if (row.length < n) sum *= n / row.length;              // a short last row keeps the height of a full one
+        if (row.length < n) sum *= n / row.length;              // Last row keeps the height of a full row
         row.forEach(function (c) {
-          // shares are rounded down a little so that a row never adds up to more than its width
+          // Round down so that a row never exceeds its width
           c.style.width = n === 1 ? "" : "calc((100% - " + gap * (n - 1) + "px) * " + (Math.floor(c.dataset.ar / sum * 99990) / 1e5) + ")";
         });
       }
@@ -398,15 +396,15 @@
     reveal(cards);
   }
 
-  /* ------------------------------------------------------------------ deviation along the rollout (paper Table 20) */
-  // rows in the paper's order, DARC last as in the other tables; the paper bolds the lowest value of each column
+  /* Long rollouts */
+  // DARC last, lowest value of each column in bold
   var ROLL_ORDER = ["EasyCache", "WorldCache", "FlowCache", "NaviCache", "RACER", "DARC"];
   function initRollout() {
     var tb = $("#rolloutTable"), T = P.table20; if (!tb || !T) return;
     var nCol = T.rows[0].v.length, best = [], digits = [], sep = {}, k = 0;
     for (var i = 0; i < nCol; i++) {
       best.push(Math.min.apply(null, T.rows.map(function (r) { return r.v[i]; })));
-      digits.push(best[i] < 0.01 ? 4 : 3);                 // one precision per column, as in the paper
+      digits.push(best[i] < 0.01 ? 4 : 3);                 // One precision per column
     }
     var h1 = '<tr><th rowspan="2" scope="col" class="t-method t-corner">Method</th>', h2 = "<tr>", cg = '<colgroup><col class="c-method">';
     T.groups.forEach(function (g, gi) {
@@ -429,7 +427,7 @@
     tb.setAttribute("aria-label", "Paired LPIPS to the full model at the start and the end of the rollout");
   }
 
-  /* ------------------------------------------------------------------ paper Tables 1 and 3 as tables */
+  /* Result tables */
   var ROW_LABEL = { Unaccelerated: "Full model", DARC: "DARC (ours)" };
   function markCls(m) { return m === "b" ? " is-best" : m === "u" ? " is-second" : ""; }
   function methodCell(m, sub) {
@@ -463,7 +461,7 @@
   }
   function signed(x, d) { return (x > 0 ? "+" : x < 0 ? "-" : "") + Math.abs(x).toFixed(d); }
 
-  /* Table 1: every value, grey line and bold/underline mark as printed in the paper (data.js, paper.table1_full) */
+  /* Main results table */
   function initTable1() {
     var tbl = $("#t1Table"), tabs = $("#t1Tabs"), T = P.table1_full; if (!tbl || !tabs || !T) return;
     function draw(bi) {
@@ -501,7 +499,7 @@
     tabsFor(tabs, T.blocks.map(function (b) { return b.model.replace(/-[0-9.]+B$/, ""); }), draw, 0);
   }
 
-  /* Table 3: values from data.js paper.table3, marks from paper.table3_marks (DARC is bold in every cell of the paper) */
+  /* Cross-hardware table */
   var TIER = { "Jetson AGX Thor": "Edge", "RTX 3090 Ti": "Consumer", "RTX A6000": "Workstation", "A100 40 GB": "Data center" };
   var T3_MODEL = { "Cosmos-Predict2.5": "Cosmos-Predict2.5-2B", "MiniWorld": "MiniWorld-1B" };
   function initTable3() {
@@ -536,8 +534,7 @@
     tabsFor(tabs, models.map(function (m) { return T3_MODEL[m] ? T3_MODEL[m].replace(/-[0-9.]+B$/, "") : m; }), draw, 0);
   }
 
-  /* Table 9: every cache at DARC's end-to-end speed (data.js paper.table9), grouped by world model as in the paper.
-     The paper bolds the best value of each column and underlines the second best, which best2() reproduces */
+  /* Matched-speed table, grouped by world model. Best value of each column in bold, second best underlined. */
   var T9_METHODS = ["Unaccelerated", "EasyCache", "WorldCache", "FlowCache", "NaviCache", "RACER", "DARC"];
   var T9_COLS = [["psnr", "PSNR (dB)", "up"], ["ssim", "SSIM", "up"], ["lpips", "LPIPS", "down"]];
   function best2(b, m) {
@@ -546,7 +543,7 @@
   }
   function initTable9() {
     var tbl = $("#t9Table"), tabs = $("#t9Tabs"); if (!tbl || !tabs || !MATCHED.length) return;
-    var blocks = [];                                    // world models and benchmark order of Table 1
+    var blocks = [];                                    // World models and benchmarks in the order of the main table
     ((P.table1_full && P.table1_full.blocks) || []).forEach(function (blk) {
       var bs = blk.benches.map(function (x) { return BENCH[x.name]; }).filter(Boolean);
       if (bs.length) blocks.push({ model: blk.model, benches: bs });
@@ -578,7 +575,7 @@
             var cls = i === 0 && k ? "t-sep" : "";
             if (!r) { body += '<td class="t-num ' + cls + '">-</td>'; return; }
             var top = best2(b, c[0]), mark = r[c[0]] === top[0] ? "b" : r[c[0]] === top[1] ? "u" : "", sub = "";
-            if (isD && c[0] === "psnr") {                // DARC's gain over the best other cache, the ΔPSNR of paper Table 2
+            if (isD && c[0] === "psnr") {                // DARC's PSNR gain over the best other cache
               var other = Math.max.apply(null, b.rows.filter(function (x) { return x.method !== "DARC"; }).map(function (x) { return x.psnr; }));
               sub = signed(r.psnr - other, 2) + " dB";
             }
@@ -593,7 +590,7 @@
     tabsFor(tabs, blocks.map(function (b) { return shortModel(b.model); }), draw, 0);
   }
 
-  /* ------------------------------------------------------------------ routing correlation + ablation */
+  /* Routing correlation and ablation */
   function initRouting() {
     var box = $("#routingPlot"), R = P.routing; if (!box || !R) return;
     var groups = [["Own error", R.own], ["Common target", R.common]];
@@ -631,7 +628,7 @@
     });
     tb.innerHTML = html + "</tbody>";
   }
-  // the paper bolds DARC's PSNR, SSIM and LPIPS, the best of every row
+  // DARC has the best PSNR, SSIM and LPIPS in every row
   function initAether() {
     var tb = $("#aetherTable"), T = P.table12; if (!tb || !T) return;
     var cols = [["ratio", "Call share", "down", 3, ""], ["speedup", "Speed-up", "up", 2, "×"], ["psnr", "PSNR (dB)", "up", 2, ""],
@@ -649,7 +646,7 @@
     tb.setAttribute("aria-label", "DARC and published caches on Aether-5B with WorldScore");
   }
 
-  /* ------------------------------------------------------------------ bibtex + reveal */
+  /* BibTeX and scroll reveal */
   function initBib() {
     var b = $("#bibCopy"); if (!b) return;
     b.addEventListener("click", function () {
@@ -666,7 +663,7 @@
     var vh = window.innerHeight || 800;
     nodes.forEach(function (n) {
       var r = n.getBoundingClientRect();
-      if (r.top < vh && r.bottom > 0) { n.classList.add("is-in"); return; }      // already on screen: no animation
+      if (r.top < vh && r.bottom > 0) { n.classList.add("is-in"); return; }      // Already visible, no animation
       if (!n.classList.contains("reveal")) n.classList.add("reveal"); revIO.observe(n);
     });
   }

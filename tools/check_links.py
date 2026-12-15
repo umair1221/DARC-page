@@ -17,8 +17,7 @@ print(f"{len(refs)} local references, {len(missing)} missing")
 for m in missing:
     print("  MISSING", m)
 vids = sorted((SITE / "assets/videos").glob("*.mp4"))
-big = [v for v in vids if v.stat().st_size > 8e6]
-total = sum(f.stat().st_size for f in SITE.rglob("*") if f.is_file() and "tools" not in f.parts)
-print(f"{len(vids)} videos, largest {max(v.stat().st_size for v in vids) / 1e6:.1f} MB, over 8 MB: {[v.name for v in big]}")
-print(f"deployable size (without tools/): {total / 1e6:.1f} MB")
+total = sum(f.stat().st_size for f in SITE.rglob("*") if f.is_file() and not {"tools", ".git"} & set(f.parts))
+print(f"{len(vids)} videos, largest {max(v.stat().st_size for v in vids) / 1e6:.1f} MB")
+print(f"site size: {total / 1e6:.1f} MB")
 sys.exit(1 if missing else 0)
