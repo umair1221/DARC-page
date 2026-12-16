@@ -61,6 +61,8 @@
       <div class="links">
         <a class="btn btn--primary" href="https://openreview.net/pdf?id=7lPelnWkM5" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h8l6 6v14H6z M14 2v6h6"/></svg>Paper</a>
+        <a class="btn" href="#">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l16 16M20 4 4 20"/></svg>arXiv</a>
         <a class="btn" href="https://github.com/umair1221/DARC" target="_blank" rel="noopener">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>Code</a>
         <a class="btn" href="#bibtex">
@@ -221,28 +223,6 @@
     </figure>
   </section>
 
-  <!-- Why it works -->
-  <section class="wrap section" aria-labelledby="works-h">
-    <div class="section__head">
-      <p class="eyebrow">Why it works</p>
-      <h2 id="works-h" class="h2">A routing signal that knows when it is wrong</h2>
-      <p class="section__sub">A cache can only skip the right calls if its decision signal moves with the error it is about to make. We checked this directly, and then took DARC apart to see which pieces carry the gain.</p>
-    </div>
-    <div class="works">
-      <figure class="panel" id="routing">
-        <h3 class="h3">Signal against true error</h3>
-        <p class="panel__sub">Spearman ρ between each method's routing signal and the error of the reuse it actually makes, measured against a fresh output at the same state. Higher means the signal ranks risky steps correctly.</p>
-        <div id="routingPlot"></div>
-        <figcaption class="panel__note">Own error, Cosmos-Predict2.5 with 10 prompts. Common target, SANA-WM observer with 6 videos and 282 steps, where NaviCache was not scored.</figcaption>
-      </figure>
-      <figure class="panel" id="ablation">
-        <h3 class="h3">Adding the parts one at a time</h3>
-        <p class="panel__sub">SANA-WM with about 21.5 of 60 calls in every row, so each gain comes from using the same calls better. From a periodic hold to full DARC, PSNR rises by 3.7 dB and LPIPS falls by 36%, and no metric gets worse along the way.</p>
-        <div class="table-scroll table-scroll--flat"><table class="tbl tbl--abl" id="ablTable"></table></div>
-      </figure>
-    </div>
-  </section>
-
   <!-- Results -->
   <section class="section section--tint" id="results" aria-labelledby="eff-h">
     <div class="wrap">
@@ -296,6 +276,52 @@
     </div>
   </section>
 
+  <!-- Comparisons -->
+  <section class="wrap wrap--wide section" id="videos" aria-labelledby="cmp-h">
+    <div class="section__head">
+      <p class="eyebrow">Side by side</p>
+      <h2 id="cmp-h" class="h2">The full model, DARC, and the strongest other cache</h2>
+      <p class="section__sub">For each benchmark we show a clip on which DARC is closer to the full model than every other cache in both PSNR and LPIPS. Next to it is the strongest other cache, the one with the best average PSNR on that benchmark once every cache is tuned to run as fast as DARC. In these clips DARC runs slightly faster than that shared speed and the other cache slightly slower, so the other cache never gets less compute than DARC. How the speeds are matched is explained further down.</p>
+    </div>
+    <div class="explorer" id="explorer">
+      <div class="xtabs" role="tablist" aria-label="Benchmark" id="explorerTabs"></div>
+      <div class="explorer__stage">
+        <div class="tri-scroll">
+          <div class="tri">
+            <div class="frame frame--tri"><video id="triVideo" muted loop playsinline preload="none"></video>
+              <div class="tri__over" id="triOver" aria-hidden="true"></div>
+              <button class="play-toggle" type="button" data-target="triVideo" aria-label="Pause video"><span></span></button></div>
+            <div class="tri__labels" id="triLabels"></div>
+          </div>
+        </div>
+        <p class="swipe-hint">Swipe the video sideways to see all three panels.</p>
+        <p class="figure-note tri__caption" id="triCaption"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Why it works -->
+  <section class="wrap section" aria-labelledby="works-h">
+    <div class="section__head">
+      <p class="eyebrow">Why it works</p>
+      <h2 id="works-h" class="h2">A routing signal that knows when it is wrong</h2>
+      <p class="section__sub">A cache can only skip the right calls if its decision signal moves with the error it is about to make. We checked this directly, and then took DARC apart to see which pieces carry the gain.</p>
+    </div>
+    <div class="works">
+      <figure class="panel" id="routing">
+        <h3 class="h3">Signal against true error</h3>
+        <p class="panel__sub">Spearman ρ between each method's routing signal and the error of the reuse it actually makes, measured against a fresh output at the same state. Higher means the signal ranks risky steps correctly.</p>
+        <div id="routingPlot"></div>
+        <figcaption class="panel__note">Own error, Cosmos-Predict2.5 with 10 prompts. Common target, SANA-WM observer with 6 videos and 282 steps, where NaviCache was not scored.</figcaption>
+      </figure>
+      <figure class="panel" id="ablation">
+        <h3 class="h3">Adding the parts one at a time</h3>
+        <p class="panel__sub">SANA-WM with about 21.5 of 60 calls in every row, so each gain comes from using the same calls better. From a periodic hold to full DARC, PSNR rises by 3.7 dB and LPIPS falls by 36%, and no metric gets worse along the way.</p>
+        <div class="table-scroll table-scroll--flat"><table class="tbl tbl--abl" id="ablTable"></table></div>
+      </figure>
+    </div>
+  </section>
+
   <!-- Matched speed -->
   <section class="section section--tint" id="matched" aria-labelledby="results-h">
     <div class="wrap">
@@ -327,31 +353,6 @@
         <div class="tpanel__foot">
           <p class="tpanel__key"><span class="k-best">Bold</span> best and <span class="k-second">underlined</span> second best in each column, as marked in the paper. The small grey value under DARC's PSNR is its gain over the best other cache.</p>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- Comparisons -->
-  <section class="wrap wrap--wide section" id="videos" aria-labelledby="cmp-h">
-    <div class="section__head">
-      <p class="eyebrow">Side by side</p>
-      <h2 id="cmp-h" class="h2">The full model, DARC, and the strongest other cache</h2>
-      <p class="section__sub">For each benchmark we show a clip on which DARC is closer to the full model than every other cache in both PSNR and LPIPS, next to the cache with the best average PSNR on that benchmark at matched speed. In these clips DARC runs slightly faster than the target speed and the other cache slightly slower, so the other cache never gets less compute than DARC.</p>
-    </div>
-    <div class="explorer" id="explorer">
-      <div class="xtabs" role="tablist" aria-label="Benchmark" id="explorerTabs"></div>
-      <div class="explorer__stage">
-        <div class="tri-scroll">
-          <div class="tri">
-            <div class="frame frame--tri"><video id="triVideo" muted loop playsinline preload="none"></video>
-              <div class="tri__over" id="triOver" aria-hidden="true"></div>
-              <button class="play-toggle" type="button" data-target="triVideo" aria-label="Pause video"><span></span></button></div>
-            <div class="tri__labels" id="triLabels"></div>
-          </div>
-        </div>
-        <p class="swipe-hint">Swipe the video sideways to see all three panels.</p>
-        <p class="figure-note tri__caption" id="triCaption"></p>
-        <p class="tri__fine">PSNR and LPIPS under the videos are averages over the whole benchmark at matched speed, not scores of this one clip.</p>
       </div>
     </div>
   </section>
