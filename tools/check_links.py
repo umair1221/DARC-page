@@ -8,6 +8,7 @@ SITE = Path(__file__).resolve().parents[1]
 refs = set()
 html = (SITE / "index.html").read_text()
 refs |= set(re.findall(r'(?:src|href|poster|data-src)="([^"#:]+?)"', html))
+refs = {r.split("?")[0] for r in refs}   # drop the ?v= version numbers
 refs |= set(re.findall(r'url\(["\']?([^)"\':]+)["\']?\)', (SITE / "css/style.css").read_text()))
 data = json.loads((SITE / "assets/data/data.js").read_text().split("=", 1)[1].rstrip().rstrip(";"))
 for k in data["clips"]:

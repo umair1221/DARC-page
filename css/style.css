@@ -334,7 +334,7 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .bib pre { margin: 0; padding: 22px 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
   white-space: pre-wrap; overflow-wrap: anywhere; font: 500 13px/1.75 var(--font-mono); color: var(--ink-2); }
 .bib code { font: inherit; }
-.bib code span { display: block; padding-left: 15ch; text-indent: -15ch; }   /* wrapped lines align with the value */
+.bib code span { display: inline-block; width: 100%; box-sizing: border-box; padding-left: 15ch; text-indent: -15ch; }   /* wrapped lines align with the value */
 .bib__copy { position: absolute; top: 12px; right: 12px; border: 1px solid var(--line); background: var(--bg-tint); color: var(--ink-2); padding: 6px 12px;
   border-radius: var(--pill); font: 600 13px var(--font); cursor: pointer; }
 .bib__copy.is-done { color: var(--teal-2); border-color: var(--teal); }
