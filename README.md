@@ -1,6 +1,7 @@
 <h1 align="center">DARC Project Page</h1>
 
 <p align="center">
+  <a href="https://openreview.net/forum?id=7lPelnWkM5"><img src="https://img.shields.io/badge/ICLR-2027-0F766E.svg" alt="Accepted at ICLR 2027"></a>
   <a href="https://umair1221.github.io/DARC-page/"><img src="https://img.shields.io/badge/Project-Page-126B74.svg" alt="Project page"></a>
   <a href="https://openreview.net/pdf?id=7lPelnWkM5"><img src="https://img.shields.io/badge/Paper-OpenReview-8C1B13.svg" alt="Paper on OpenReview"></a>
   <a href="https://github.com/umair1221/DARC"><img src="https://img.shields.io/badge/Code-GitHub-181717.svg?logo=github" alt="Code on GitHub"></a>
@@ -52,10 +53,12 @@ The preview server supports HTTP range requests, which Safari needs to play and 
 ## Citation
 
 ```bibtex
-@misc{nawaz2026darc,
-  title  = {Accelerating Video World Models at the Edge via Defect-Adaptive Reanchoring},
-  author = {Nawaz, Umair and Khan, Ufaq and Shaker, Abdelrahman M and Khan, Muhammad Haris and Khan, Salman and Khan, Fahad Shahbaz},
-  year   = {2026}
+@inproceedings{nawaz2027darc,
+  title     = {Accelerating Video World Models at the Edge via Defect-Adaptive Reanchoring},
+  author    = {Nawaz, Umair and Khan, Ufaq and Shaker, Abdelrahman M and Khan, Muhammad Haris and Khan, Salman and Khan, Fahad Shahbaz},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2027},
+  url       = {https://openreview.net/forum?id=7lPelnWkM5}
 }
 ```
 

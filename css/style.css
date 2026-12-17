@@ -100,6 +100,11 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 .author { white-space: nowrap; }
 .author sup, .authors__aff sup { font-size: .62em; margin-left: 1px; color: var(--teal-2); }
 .authors__aff { margin: 6px 0 0; font-size: 14px; color: var(--muted); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 18px; }
+.authors__venue { display: flex; align-items: center; justify-content: center; gap: .4em; white-space: nowrap; margin: 20px 0 0; font-size: 18px; color: var(--muted); }
+.authors__venue b { font-weight: 700; color: var(--teal-2); }
+.authors__venue::before, .authors__venue::after { content: ""; flex: 0 1 72px; height: 1px; background: var(--teal); opacity: .45; }
+.authors__venue::before { margin-right: .5em; }
+.authors__venue::after { margin-left: .5em; }
 .links { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 26px 0 40px; }
 .btn { display: inline-flex; align-items: center; gap: 8px; padding: 9px 17px; border-radius: var(--pill); border: 1px solid var(--line-2); background: var(--card);
   color: var(--ink); font-weight: 500; font-size: 14.5px; transition: background .15s, border-color .15s; }
@@ -327,11 +332,13 @@ a:hover { text-decoration: underline; text-underline-offset: 3px; }
 /* BibTeX */
 .bib { position: relative; }
 .bib pre { margin: 0; padding: 22px 24px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); box-shadow: var(--shadow);
-  overflow-x: auto; font: 500 14px/1.65 var(--font-mono); color: var(--ink-2); }
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 500 13px/1.75 var(--font-mono); color: var(--ink-2); }
+.bib code { font: inherit; }
+.bib code span { display: block; padding-left: 15ch; text-indent: -15ch; }   /* wrapped lines align with the value */
 .bib__copy { position: absolute; top: 12px; right: 12px; border: 1px solid var(--line); background: var(--bg-tint); color: var(--ink-2); padding: 6px 12px;
   border-radius: var(--pill); font: 600 13px var(--font); cursor: pointer; }
 .bib__copy.is-done { color: var(--teal-2); border-color: var(--teal); }
-@media (max-width: 640px) { .bib pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 50px 16px 18px; font-size: 12.5px; } }
+@media (max-width: 640px) { .bib pre { padding: 50px 16px 18px; font-size: 12.5px; } .bib code span { padding-left: 4ch; text-indent: -4ch; } }
 .ack { color: var(--ink-2); font-size: 15.5px; max-width: none; margin: 6px 0 0; }
 
 .footer { border-top: 1px solid var(--line); padding: 24px 0 36px; color: var(--muted); font-size: 13.5px; }
